@@ -40,6 +40,8 @@ export const subjectService = {
     if (params?.q) qs.set('q', params.q);
     qs.set('limit', String(params?.limit ?? 20));
     if (params?.page) qs.set('page', String(params.page));
+    // Modo Ensina: só disciplinas que têm conteúdo com fonte validada.
+    qs.set('with_sources', 'true');
 
     try {
       const res = await fetch(`/api/subjects?${qs}`, {
@@ -65,6 +67,8 @@ export const subjectService = {
     if (params?.difficulty) qs.set('difficulty', params.difficulty);
     if (params?.type) qs.set('type', params.type);
     qs.set('limit', String(params?.limit ?? 20));
+    // Modo Ensina: só conteúdos com ao menos uma fonte validada.
+    qs.set('with_sources', 'true');
 
     try {
       const res = await fetch(`/api/subjects/${subjectId}/contents?${qs}`, {

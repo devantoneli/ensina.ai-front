@@ -832,20 +832,25 @@ function ChatContent() {
       const resolvedChatId =
         mode === 'modo_ensino' ? backendChatId : undefined;
 
-      // Integração com o Analytics (Mensagens Estudadas)
+      // Integração com o Analytics (Mensagens Estudadas).
+      // Roda em paralelo com a resposta da IA: não fica esperando essas
+      // chamadas antes de começar o stream do tutor.
       if (backendChatId) {
-        try {
-          // Garante que a sessão tá viva
-          await progressService.startSession(backendChatId);
-          // Incrementa a mensagem
-          if (resolvedContentId) {
-            await progressService.recordContentStudied(backendChatId, resolvedContentId, buildSessionTitle(question));
-          } else {
-            await progressService.recordMessage(backendChatId, buildSessionTitle(question));
+        const analyticsChatId = backendChatId;
+        void (async () => {
+          try {
+            // Garante que a sessão tá viva
+            await progressService.startSession(analyticsChatId);
+            // Incrementa a mensagem
+            if (resolvedContentId) {
+              await progressService.recordContentStudied(analyticsChatId, resolvedContentId, buildSessionTitle(question));
+            } else {
+              await progressService.recordMessage(analyticsChatId, buildSessionTitle(question));
+            }
+          } catch (err) {
+            console.warn('Erro silencioso no analytics:', err);
           }
-        } catch (err) {
-          console.warn('Erro silencioso no analytics:', err);
-        }
+        })();
       }
 
       await chatService.streamTutorResponse(
@@ -1135,7 +1140,11 @@ function ChatContent() {
                         ) : null}
                         {/* Fontes gigantes removidas conforme pedido do usuário */}
                         <div className="text-[15px] leading-6 user-bubble-text">
-                          <TutorMarkdown sources={message.sources}>{message.content}</TutorMarkdown>
+                          {message.role === 'assistant' && !message.content && isSending ? (
+                            <p className="animate-pulse text-[#64748b]">Consultando os materiais…</p>
+                          ) : (
+                            <TutorMarkdown sources={message.sources}>{message.content}</TutorMarkdown>
+                          )}
                         </div>
                       </div>
                     </div>
