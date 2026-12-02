@@ -22,6 +22,8 @@ type SimuladoApiItem = Partial<{
   categoria: string;
   category: string;
   subject: string;
+  discipline_id: number | null;
+  discipline_name: string | null;
   imagem: string;
   image: string;
   feito: boolean;
@@ -66,7 +68,7 @@ function normalizeSimulado(item: SimuladoApiItem): Simulado {
   const nivel = normalizeNivel(item.nivel ?? item.level ?? item.difficulty);
   const questoes = toNumber(item.questoes ?? item.questions ?? item.question_count);
   const tempoEstimado = toNumber(item.tempoEstimado ?? item.estimated_time ?? item.duration_minutes ?? item.time_setting);
-  const categoria = item.categoria ?? item.category ?? item.subject ?? 'Geral';
+  const categoria = item.discipline_name ?? item.categoria ?? item.category ?? item.subject ?? 'Geral';
 
   const feito = item.student_status === 'CONCLUDED'
     ? true
@@ -80,6 +82,7 @@ function normalizeSimulado(item: SimuladoApiItem): Simulado {
     questoes,
     tempoEstimado,
     materia: categoria,
+    disciplinaId: typeof item.discipline_id === 'number' ? item.discipline_id : undefined,
     imagem: item.imagem ?? item.image,
     feito,
   };
@@ -142,12 +145,12 @@ export const simuladoService = {
     return extracted ? normalizeSimulado(extracted) : null;
   },
 
-  async create(payload: { name: string; creator_name?: string; difficulty?: string; description?: string; time_setting?: number }): Promise<unknown> {
+  async create(payload: { name: string; creator_name?: string; difficulty?: string; description?: string; time_setting?: number; discipline_id?: number }): Promise<unknown> {
     const response = await api.post('/exams', payload);
     return response.data;
   },
 
-  async update(examId: string | number, payload: { name?: string; difficulty?: string; description?: string; time_setting?: number }): Promise<unknown> {
+  async update(examId: string | number, payload: { name?: string; difficulty?: string; description?: string; time_setting?: number; discipline_id?: number }): Promise<unknown> {
     const response = await api.put(`/exams/${examId}`, payload);
     return response.data;
   },

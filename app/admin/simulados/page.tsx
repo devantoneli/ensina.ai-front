@@ -6,6 +6,7 @@ import { simuladoService } from '@/services/simuladoService';
 import { questionService, Question } from '@/services/questionService';
 import { Simulado } from '@/types/simulados';
 import AdminAlertModal from '@/components/AdminAlertModal';
+import { adminService, Discipline } from '@/services/adminService';
 
 type ApiErrorDetail = {
   loc?: Array<string | number>;
@@ -84,9 +85,10 @@ export default function AdminSimulados() {
     nivel: 'Médio' as 'Fácil' | 'Médio' | 'Difícil',
     questoes: '',
     tempoEstimado: '',
-    materia: '',
+    disciplinaId: '',
     selectedQuestionIds: [] as number[],
   });
+  const [disciplines, setDisciplines] = useState<Discipline[]>([]);
 
   const [isQuestionModalOpen, setIsQuestionModalOpen] = useState(false);
   const [allQuestions, setAllQuestions] = useState<Question[]>([]);
@@ -109,6 +111,12 @@ export default function AdminSimulados() {
   const hasActiveFilters = filterNivel !== '';
 
   useEffect(() => { fetchSimulados(); }, []);
+
+  useEffect(() => {
+    adminService.getDisciplines()
+      .then(setDisciplines)
+      .catch((error) => console.error('Erro ao carregar disciplinas', error));
+  }, []);
 
   const fetchSimulados = async () => {
     setLoading(true);
@@ -169,12 +177,12 @@ export default function AdminSimulados() {
         nivel: simulado.nivel,
         questoes: String(simulado.questoes),
         tempoEstimado: String(simulado.tempoEstimado),
-        materia: simulado.materia,
+        disciplinaId: simulado.disciplinaId ? String(simulado.disciplinaId) : '',
         selectedQuestionIds: questionIds,
       });
     } else {
       setEditingId(null);
-      setFormData({ titulo: '', descricao: '', nivel: 'Médio', questoes: '', tempoEstimado: '', materia: '', selectedQuestionIds: [] });
+      setFormData({ titulo: '', descricao: '', nivel: 'Médio', questoes: '', tempoEstimado: '', disciplinaId: '', selectedQuestionIds: [] });
     }
     setIsModalOpen(true);
   };
@@ -182,7 +190,7 @@ export default function AdminSimulados() {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setEditingId(null);
-    setFormData({ titulo: '', descricao: '', nivel: 'Médio', questoes: '', tempoEstimado: '', materia: '', selectedQuestionIds: [] });
+    setFormData({ titulo: '', descricao: '', nivel: 'Médio', questoes: '', tempoEstimado: '', disciplinaId: '', selectedQuestionIds: [] });
   };
 
   const handleOpenQuestionModal = async () => {
@@ -234,6 +242,7 @@ export default function AdminSimulados() {
         difficulty:   NIVEL_TO_DIFFICULTY[formData.nivel] ?? 'MÉDIO',
         creator_name: 'admin',
         time_setting: formData.tempoEstimado ? Number(formData.tempoEstimado) : undefined,
+        discipline_id: formData.disciplinaId ? Number(formData.disciplinaId) : undefined,
       };
 
       const wasEditing = !!editingId;
@@ -447,8 +456,13 @@ export default function AdminSimulados() {
                   </select>
                 </div>
                 <div className="admin-form-group">
-                  <label htmlFor="materia" className="admin-label">Matéria *</label>
-                  <input id="materia" name="materia" type="text" placeholder="Ex: Português" value={formData.materia} onChange={handleChange} className="admin-input" required />
+                  <label htmlFor="disciplinaId" className="admin-label">Matéria *</label>
+                  <select id="disciplinaId" name="disciplinaId" value={formData.disciplinaId} onChange={handleChange} className="admin-input" required>
+                    <option value="" disabled>Selecione a matéria</option>
+                    {disciplines.map((d) => (
+                      <option key={d.id} value={String(d.id)}>{d.name}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
