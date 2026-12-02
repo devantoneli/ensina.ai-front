@@ -6,6 +6,7 @@ export interface Simulado {
   questoes: number;
   tempoEstimado: number; // em minutos
   materia: string;
+  disciplinaId?: number;
   imagem?: string;
   feito?: boolean;
 }
